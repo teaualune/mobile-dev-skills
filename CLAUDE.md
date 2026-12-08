@@ -54,7 +54,7 @@ Root `analysis_options.yaml` excludes `**/*` from the Dart analyzer **on purpose
 
 One more feature skill sits **outside the orchestrated chain**:
 
-- **`feature-spec-compact/`** — standalone maintenance for existing spec files: folds accumulated change records (changelog sections, addenda, phased deltas, inline update notes) back into the base sections so only the current state remains. Its one hard gate is the mandatory Step 2 question — the caller decides whether removed history is discarded or extracted verbatim to `changelogs/<feature-slug>/<YYYY-MM-DD>.md` in the spec's folder, one file per compaction date (an older single `<spec-basename>-changelog.md` stays untouched) — and it must never alter the spec's meaning or section structure.
+- **`feature-spec-compact/`** — standalone maintenance for existing spec files: folds accumulated change records (changelog sections, addenda, phased deltas, inline update notes) back into the base sections so only the current state remains. Its one hard gate is the mandatory Step 2 question, which a choice named in the user's own request answers — the caller decides whether removed history is discarded or extracted verbatim to `changelogs/<feature-slug>/<YYYY-MM-DD>.md` in the spec's folder, one file per compaction date (an older single `<spec-basename>-changelog.md` stays untouched) — and it must never alter the spec's meaning or section structure.
 
 The orchestrator's Step 0 sizes each request (trivial, small, standard or large) and runs as much of the chain as that size needs. A trivial tweak skips all four sub-skills for an approved change plan, a small change gets only the questions it needs and a lighter spec or an update, and a large feature is split after intake into sub-features with a spec each.
 
@@ -282,7 +282,7 @@ The oldest toolchain the skills and scripts are written to work with. Guidance f
 | Claude Code | 2.1.271 | `userConfig` `options` ("Plugin options" contract) |
 | fvm | 3 | Only `.fvmrc` pins fvm; fvm 2's `.fvm/fvm_config.json` is unsupported (fvm rule) |
 | Flutter / Dart | not yet declared | First `toolchain` run proposes it with evidence |
-| Xcode | 16 for the SwiftUI adapter; otherwise not yet declared | Swift Testing, `xcresulttool get test-results` and synchronized folders ship with Xcode 16; the first `toolchain` run proposes the build scripts' minimum with evidence |
+| Xcode | 16 for the SwiftUI adapter; otherwise not yet declared | Swift Testing, `xcresulttool get test-results` and synchronized folders ship with Xcode 16, though no run has used Xcode 16 (`TESTING.md`'s H4 was retired, with no machine to run it on); the first `toolchain` run proposes the build scripts' minimum with evidence |
 | Android Gradle Plugin | 8.5.2 for the Compose adapter; otherwise not yet declared | Kotlin 2.0.20's Gradle plugin supports AGP 7.1.3–8.5 and Kotlin 2.4's from 8.5.2, so 8.5.2 is the version both accept; the Hilt Gradle plugin of Dagger 2.59 and later needs AGP 9, which the adapter's fallback says. Not yet run on a project (`TESTING.md` case K6). The first `toolchain` run proposes the Flutter adapter's minimum with evidence |
 | Kotlin | 2.0.20 for the Compose adapter | The Compose compiler is a Kotlin plugin from 2.0, and strong skipping, which `kotlin-reviewer`'s Inputs section assumes, is on by default from 2.0.20 |
 | JDK | 17 for the Compose adapter | AGP 8 and 9 need it; Robolectric against SDK 36 or later needs 21, which the adapter's command rule says |

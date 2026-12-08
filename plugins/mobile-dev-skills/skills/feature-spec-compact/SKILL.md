@@ -51,7 +51,7 @@ The classification is shown in the inventory for information; it doesn't change 
 
 ### Step 2 — The extraction question (mandatory gate)
 
-Before rewriting anything, ask the caller what should happen to the change records. **Never skip this question** — deleting history without asking is the one unrecoverable mistake this skill can make. Use `AskUserQuestion` when available. The options:
+Before rewriting anything, ask the caller what should happen to the change records. **Never skip this question** — deleting history without asking is the one unrecoverable mistake this skill can make. Use `AskUserQuestion` when available. A choice the user's own request already names ("compact it, discarding the history") is the answer: name it in the inventory ("Step 2: Discard, as the request says") and don't ask again. Only the user's words answer it, never a calling skill's choice or your own. The options:
 
 1. **Discard** — the records were development churn; fold them in and delete them.
 2. **Extract to a changelog file** — fold them in, and preserve every removed record in this compaction's changelog file (Step 4).

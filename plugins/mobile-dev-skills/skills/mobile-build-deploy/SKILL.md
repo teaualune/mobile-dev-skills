@@ -42,7 +42,7 @@ The build script lives **in the target project**, not in this skill: it edits th
 
 An existing script: check it against the adapter's "Older scripts", when it has them, before relying on the next sections.
 
-A script that is neither the template nor a copy "Older scripts" lists (one the project wrote before this plugin) isn't passed this skill's flags as they are. Read its usage (`--help`, its top comment or its argument parsing), map the inputs below to the flags it takes and the artifact manifest to the keys it writes (a script that writes no manifest gives its paths in the printed `iOS archive:` / `Output:` lines, which Procedure step 4 falls back to), and say the mapping in one line; never pass a flag its usage doesn't list, since an `Unknown argument` exit means this step was skipped. When an input has no flag or the manifest has no path key, ask: run the script as the user directs, or replace it with the template, carrying its values into the ADAPT block. A script that hardcodes the command the adapter's "Command" decides runs as it is when that command equals the decided one, with the header check skipped, as "Older scripts" allows; when they differ, stop. Offer the template's update either way, and never edit a script the user declined to update.
+A script that is neither the template nor a copy "Older scripts" lists (one the project wrote before this plugin) isn't passed this skill's flags as they are. Read its usage (`--help`, its top comment or its argument parsing), map the inputs below to the flags it takes and the artifact manifest to the keys it writes (a script that writes no manifest gives its paths in the printed `iOS archive:` / `Output:` lines, which Procedure step 4 falls back to), and say the mapping in one line; never pass a flag its usage doesn't list, since an `Unknown argument` exit means this step was skipped. When an input has no flag or the manifest has no path key, ask: run the script as the user directs, or replace it with the template, carrying its values into the ADAPT block. A script that hardcodes the command the adapter's "Command" decides runs as it is when that command equals the decided one, with the header check skipped, as "Older scripts" allows; when they differ, stop. Offer the template's update either way: in the question above when there is one, otherwise where the run ends (the stop report, or Procedure step 6's summary); never edit a script the user declined to update.
 
 ## Usage keys the specs declare
 
@@ -62,14 +62,14 @@ The feature workflow's specs list each iOS permission in section 4's `### Permis
 | Android build number | `-a M` | presence ⇒ build **and deploy** Android; only when the adapter's "Platforms" lists it |
 | flavor | `--flavor <flavor>` | one of the ADAPT block's flavors (e.g. staging \| production). With several, **ask if not stated** — the build script defaults to its first configured flavor, but store releases are usually production; never assume. None listed (an app without flavors) ⇒ leave the flag out |
 
-Deriving missing build numbers: the adapter's "Version bookkeeping" says where the current values live, and the script's `--dry-run` header prints them. If the user wants a platform deployed but gave no new build number, propose current+1 and confirm before building — store uploads are permanent per build number, so never pick one silently.
+Deriving missing build numbers: the adapter's "Version bookkeeping" says where the current values live, and the script's `--dry-run` header prints them. If the user wants a platform deployed but gave no new build number, propose current+1 and confirm before building — store uploads are permanent per build number, so never pick one silently. A request for the "next" build number, or to bump it by one, names current+1: run the `--dry-run`, state the numbers its header shows, and build without asking. A "next" version name still gets the question, since it doesn't say which part goes up.
 
 Single-platform releases are first-class: only `-i` ⇒ iOS-only build **and** deploy; only `-a` ⇒ Android-only. Never add the other platform for symmetry. If the user's wording implies both stores but only one build number was given, ask for the missing one instead of assuming. A platform the adapter's "Platforms" doesn't list can't be built here: say so, and never pass its flag.
 
 ## Procedure
 
-1. **Resolve inputs** (table above), the adapter (section above) and the command: decide it once, before the first script run, as the adapter's "Command" says, and report it. Platforms to deploy = platforms being built. Building iOS: run the usage-key check (section above). For a script of the project's own, state the flag mapping and offer the template's update here, before step 2.
-2. **Preview when vague:** if the request left version/build numbers implicit, run the script with `--dry-run` and confirm the version change with the user before the real build.
+1. **Resolve inputs** (table above), the adapter (section above) and the command: decide it once, before the first script run, as the adapter's "Command" says, and report it. Platforms to deploy = platforms being built. Building iOS: run the usage-key check (section above). For a script of the project's own, state the flag mapping here, before step 2 (Project setup says where the template's update is offered).
+2. **Preview when vague:** if the request left version/build numbers implicit, run the script with `--dry-run` and confirm the version change with the user before the real build. A "next" build number isn't implicit: the dry run still runs, and its numbers are stated without the question (Inputs).
 3. **Build**, with the command passed in as the adapter's "Command" says (`<command>` below; Flutter: `FLUTTER_CMD="<cmd>"`, or nothing when the ADAPT block pins the command):
 
    ```bash
@@ -83,7 +83,7 @@ Single-platform releases are first-class: only `-i` ⇒ iOS-only build **and** d
    - Android: AAB = the verified AAB path from step 4; package name as the adapter's "Artifacts" says
    - All of that skill's rules apply unchanged: phase selection, the Phase 2 rollout pause, fail-loud, its summary block.
    - Missing deploy config (the `ios.json` / `android.json` a platform needs doesn't exist yet, e.g. first release from this repo): mobile-store-deploy enters its **Setup mode** — interactive config creation + validation — and then continues the deploy. Let it run; don't work around it.
-6. **Combined summary:** the build result (old → new version, flavor, the command from the header line, artifact paths) followed by mobile-store-deploy's summary block per platform.
+6. **Combined summary:** the build result (old → new version, flavor, the command from the header line, artifact paths) followed by mobile-store-deploy's summary block per platform, then, for a script of the project's own, the template's update offer.
 
 ## Rules
 

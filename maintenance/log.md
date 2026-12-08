@@ -45,3 +45,14 @@ One entry per `/maintainer` or `/testing-intake` run, newest last (formats: the 
 - Released: 0.1.0-alpha.14, on the owner's yes after the edits; the eight fixed cases became `fixed` with it
 - Pending dry runs: none
 - Ignored instructions: none
+
+## 2026-12-08 — testing-intake @ 0a61605
+- Reports: mobile-dev-skills-side-check-2026-12-07.md (0.1.0-alpha.14)
+- Fed: matched G7 passed; A3, G1, I1, I3, I8, I12 partly (G1 was `open`, I12 `fixed`); new G13, I13
+- Analyzed: R1 G13 fix (Step 2's "Never skip" didn't say whether the user's own stated choice answers it; only the user's words do, since `conversion.md` runs compaction for the model); R2 I13 fix (whether "next" names a build number; the owner chose Draft A: current+1, dry run stated, no question; a "next" version name still asks); R3 I12 fix (a `partly` match whose alpha.14 early template offer was skipped again; the offer moves to where the run ends, or the mapping question)
+- Decided: fix G13, I13, I12; drop none; open none
+- Released: 0.1.0-alpha.15, on the owner's yes after the edits. Its fixed cases got no `fixed` cell: the owner's triage below retired G13, I13 and I12 first
+- Triage (owner, same session): a read-only Fable subagent reviewed the 125 cases not passed; the owner retired 36 (its 35 proposals plus H4) into `TESTING.md`'s new "Retired cases" list, merged B17's clause into B15 and H5/K11's check into G3, and made I1 and I3 pass on the script's success output unless the owner reports the build missing in the store. Afterwards `intake_rows.py verify … --drop G13,I13` gives one expected finding, `I12 is missing from TESTING.md`
+- Oddities (owner, same session): B22 merged into B18; C16 and C26 listed as never used; G11's Pass-when judged by one conversion; new C31 and H9 (synthetic: Step 2.3's `dart-build-resolver` and native SwiftUI `swift-build-resolver`) and C32 (use: the standards file's `## Workflow` part); CLAUDE.md's Xcode row says no run used Xcode 16 (re-pinned); `intake_rows.py` counts the "Retired cases" ids as taken and names a match on one as retired; `~/.claude/MOBILE-DEV-SKILLS-E2E.md` leaves out a `partly` match that adds nothing and counts retired ids. D8 left open (it needs a plugin rule). The run plan lives outside the repo, in the owner's Claude Docs
+- Pending dry runs: none
+- Ignored instructions: none

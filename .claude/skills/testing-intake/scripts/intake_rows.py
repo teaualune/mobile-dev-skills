@@ -97,6 +97,17 @@ def load_testing(path):
     return lines, rows, last, groups
 
 
+def load_retired(lines):
+    """Ids named under '## Retired cases', which are never reused."""
+    out, inside = set(), False
+    for ln in lines:
+        if ln.startswith("## "):
+            inside = ln.strip() == "## Retired cases"
+        elif inside:
+            out.update(re.findall(r"\b([A-Z]\d+)\b", ln))
+    return out
+
+
 def load_report(path):
     with open(path, "rb") as fh:
         raw = fh.read()
@@ -138,9 +149,11 @@ def emit(kind, where, message):
     print(f"FINDING={kind} {where} {message}")
 
 
-def plan_ids(report, rows, last):
+def plan_ids(report, rows, last, retired=()):
     """The id each problem gets: its own when free, else the next in its group."""
-    taken = {g: [int(i[1:]) for i in rows if i[0] == g] for g in set(i[0] for i in rows)}
+    taken = {}
+    for i in list(rows) + list(retired):
+        taken.setdefault(i[0], []).append(int(i[1:]))
     plan = []
     for p in report["problems"]:
         g = p["group"].strip()[:1] or p["id"][:1]
@@ -157,8 +170,9 @@ def plan_ids(report, rows, last):
 
 def cmd_parse(args, state):
     lines, rows, last, groups = load_testing(args.testing)
+    retired = load_retired(lines)
     r = load_report(args.report)
-    seen = {e.get("sha256"): e for e in state.get("testing_intakes", []) if isinstance(e, dict)}
+    seen ={e.get("sha256"): e for e in state.get("testing_intakes", []) if isinstance(e, dict)}
     mark = f"SEEN {seen[r['sha256']].get('intaken', '?')}" if r["sha256"] in seen else "NEW"
     print(f"REPORT {r['path']} sha256={r['sha256']} date={r['date']} version={r['version']} cost={r['cost']} seen={mark}")
     n = 0
@@ -172,7 +186,7 @@ def cmd_parse(args, state):
         cell = strip_ticks(m["status"])
         cm = CELL_RE.match(cell)
         if not ID_RE.match(cid) or row is None:
-            emit("id", cid, "is not a case in TESTING.md")
+            emit("id", cid, "is retired (TESTING.md's \"Retired cases\")" if cid in retired else "is not a case in TESTING.md")
             n += 1
         if res not in RESULTS:
             emit("cell", cid, f"result {res!r} is not passed, partly or failed")
@@ -193,7 +207,7 @@ def cmd_parse(args, state):
         print(f"CURRENT {cid}: {cur}")
         print(f"EVIDENCE {cid}: {norm(m['evidence'])}")
         print(f"CELL {cid}: {cell}")
-    for p, g, use in plan_ids(r, rows, last):
+    for p, g, use in plan_ids(r, rows, last, retired):
         kind = strip_ticks(p["kind"]).lower()
         status = strip_ticks(p["status"]).lower()
         if g not in groups:
