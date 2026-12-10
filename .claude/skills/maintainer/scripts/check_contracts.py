@@ -903,14 +903,22 @@ def check_release(repo, anchors):
     text = repo.read(rel["testing"], c)
     if text is None:
         return
-    cases = section(text, "## Cases") or ""
     seen = set()
     evidence = re.compile(rel["evidence"])
-    for ln in lines_of(cases):
-        if not ln.startswith("|") or re.match(r"^\|\s*(ID\s*\||-)", ln):
-            continue
+    files = [(rel["testing"], text, False)]
+    if rel.get("testing_passed"):
+        files.append((rel["testing_passed"], repo.read(rel["testing_passed"], c) or "", True))
+    rows = []
+    for fname, ftext, only_passed in files:
+        cases = section(ftext, "## Cases") or ""
+        if only_passed and not cases.strip():
+            repo.out.add("FAIL", c, fname, "no '## Cases' section")
+        for ln in lines_of(cases):
+            if ln.startswith("|") and not re.match(r"^\|\s*(ID\s*\||-)", ln):
+                rows.append((fname, cases, ln, only_passed))
+    for fname, cases, ln, only_passed in rows:
         m = re.match(r"^\| ([A-Z]\d+) \|", ln)
-        where = f"{rel['testing']}:{m.group(1) if m else lineno(cases, cases.find(ln))}"
+        where = f"{fname}:{m.group(1) if m else lineno(cases, cases.find(ln))}"
         cl = cells(ln)
         if not m or len(cl) != 5:
             repo.out.add("FAIL", c, where, "not a case row: | <ID like B7> | Case | Pass when | Kind | Status |")
@@ -921,6 +929,8 @@ def check_release(repo, anchors):
         if cl[3] not in rel["kinds"]:
             repo.out.add("FAIL", c, where, f"Kind {cl[3]!r} isn't one of {rel['kinds']}")
         status = re.split(r" — | \(", cl[4], maxsplit=1)[0]
+        if rel.get("testing_passed") and (status == "passed") != only_passed:
+            repo.out.add("FAIL", c, where, f"a {status} case belongs in {rel['testing_passed'] if status == 'passed' else rel['testing']}")
         if status not in rel["statuses"]:
             repo.out.add("FAIL", c, where, f"Status {cl[4][:40]!r} doesn't start with one of {rel['statuses']}")
         elif status in ("partly", "passed", "failed", "fixed"):

@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Reads a TESTING.md side-check report (the tables a real-app session ends its reply with) and checks it against TESTING.md. Read-only.
+"""Reads a TESTING.md side-check report (the tables a real-app session ends its reply with) and checks it against
+TESTING.md and TESTING-PASSED.md, which holds the passed cases. Read-only.
 
 Usage:
   intake_rows.py parse REPORT                       the report's rows, normalized, with the ids they will get; says
                                                     whether state.json already lists the report (seen=NEW | SEEN <date>)
   intake_rows.py verify REPORT [--drop ID,...] [--map OLD=NEW,...]
-                                                    TESTING.md after the rows were fed in (and some dropped or renumbered)
-Options: --testing FILE (default <repo>/TESTING.md), --state FILE (default <repo>/maintenance/state.json)
+                                                    both files after the rows were fed in (and some dropped or renumbered)
+Options: --testing FILE (default <repo>/TESTING.md), --passed FILE (default <repo>/TESTING-PASSED.md),
+         --state FILE (default <repo>/maintenance/state.json)
 
 Output lines:
   REPORT <path> sha256=<hex> date=<d> version=<v> cost=<c> seen=NEW|SEEN <date>
-  MATCH <id> result=<r> current=<status word> line=<n>           then CURRENT / EVIDENCE / CELL lines for that id
-  PROBLEM <id> group=<g> kind=<k> -> <id to use> insert_after=<line>   then CASE / PASS_WHEN lines
+  MATCH <id> result=<r> current=<status word> file=<name> line=<n> move=<file it moves to>|none
+                                                    then CURRENT / EVIDENCE / CELL lines for that id
+  PROBLEM <id> group=<g> kind=<k> -> <id to use> insert_after=<line of TESTING.md>   then CASE / PASS_WHEN lines
   FINDING=<kind> <where> <message>
   RESULT=pass|fail findings=<n> matches=<n> problems=<n>
-Finding kinds: tables, id, cell, row, group, kind, status, dup, drop.
+Finding kinds: tables, id, cell, row, group, kind, status, dup, drop, place (a passed case outside TESTING-PASSED.md,
+or another status inside it).
 Exit: 0 no finding; 1 findings; 4 usage or config error.
 """
 import argparse
@@ -78,10 +82,12 @@ def strip_ticks(s):
     return s[1:-1].strip() if len(s) > 1 and s.startswith("`") and s.endswith("`") else s
 
 
-def load_testing(path):
+def load_testing(path, rows=None):
+    """Case rows by id (added to rows when given), the last table line per group, and the group names."""
     with open(path, encoding="utf-8") as fh:
         lines = fh.read().split("\n")
-    group, rows, last, groups = None, {}, {}, {}
+    name = os.path.basename(path)
+    group, rows, last, groups = None, ({} if rows is None else rows), {}, {}
     for i, ln in enumerate(lines, 1):
         m = re.match(r"^### ([A-Z])\. (.+)$", ln)
         if m:
@@ -91,10 +97,28 @@ def load_testing(path):
         if ln.startswith("## "):
             group = None
         cells = split_row(ln)
-        if group and cells and ID_RE.match(cells[0]):
-            rows.setdefault(cells[0], []).append({"line": i, "cells": cells, "group": group})
+        if group and cells:
             last[group] = i
+            if ID_RE.match(cells[0]):
+                rows.setdefault(cells[0], []).append({"line": i, "cells": cells, "group": group, "file": name})
     return lines, rows, last, groups
+
+
+def load_both(args):
+    """TESTING.md's lines, last lines and groups, with the case rows of both files."""
+    lines, rows, last, groups = load_testing(args.testing)
+    load_testing(args.passed, rows)
+    return lines, rows, last, groups
+
+
+def status_word(row):
+    m = re.match(r"`?(\w+)", row["cells"][-1]) if row else None
+    return m.group(1) if m else "?"
+
+
+def home(status, args):
+    """The file a case with this status belongs in."""
+    return os.path.basename(args.passed if status == "passed" else args.testing)
 
 
 def load_retired(lines):
@@ -169,7 +193,7 @@ def plan_ids(report, rows, last, retired=()):
 
 
 def cmd_parse(args, state):
-    lines, rows, last, groups = load_testing(args.testing)
+    lines, rows, last, groups = load_both(args)
     retired = load_retired(lines)
     r = load_report(args.report)
     seen ={e.get("sha256"): e for e in state.get("testing_intakes", []) if isinstance(e, dict)}
@@ -186,7 +210,7 @@ def cmd_parse(args, state):
         cell = strip_ticks(m["status"])
         cm = CELL_RE.match(cell)
         if not ID_RE.match(cid) or row is None:
-            emit("id", cid, "is retired (TESTING.md's \"Retired cases\")" if cid in retired else "is not a case in TESTING.md")
+            emit("id", cid, "is retired (TESTING.md's \"Retired cases\")" if cid in retired else "is not a case in TESTING.md or TESTING-PASSED.md")
             n += 1
         if res not in RESULTS:
             emit("cell", cid, f"result {res!r} is not passed, partly or failed")
@@ -202,8 +226,10 @@ def cmd_parse(args, state):
                 emit("cell", cid, f"cell version {cm.group(3)} differs from the report's {r['version']}")
                 n += 1
         cur = row["cells"][-1] if row else ""
-        cw = re.match(r"(\w+)", cur)
-        print(f"MATCH {cid} result={res} current={cw.group(1) if cw else '?'} line={row['line'] if row else '?'}")
+        here = row["file"] if row else "?"
+        to = home(res, args) if res in RESULTS else here
+        move = to if row and to != here else "none"
+        print(f"MATCH {cid} result={res} current={status_word(row)} file={here} line={row['line'] if row else '?'} move={move}")
         print(f"CURRENT {cid}: {cur}")
         print(f"EVIDENCE {cid}: {norm(m['evidence'])}")
         print(f"CELL {cid}: {cell}")
@@ -232,25 +258,29 @@ def cmd_parse(args, state):
 
 
 def cmd_verify(args, state):
-    lines, rows, last, groups = load_testing(args.testing)
+    lines, rows, last, groups = load_both(args)
     r = load_report(args.report)
     drop = {x for x in (args.drop or "").split(",") if x}
     remap = dict(x.split("=", 1) for x in (args.map or "").split(",") if "=" in x)
     n = 0
     for cid, found in rows.items():
         if len(found) > 1:
-            emit("dup", cid, f"appears {len(found)} times (lines {', '.join(str(f['line']) for f in found)})")
+            emit("dup", cid, f"appears {len(found)} times ({', '.join(f['file'] + ':' + str(f['line']) for f in found)})")
             n += 1
         for f in found:
             if len(f["cells"]) != 5:
-                emit("row", f"{cid} line {f['line']}", f"has {len(f['cells'])} cells, expected 5")
+                emit("row", f"{cid} {f['file']}:{f['line']}", f"has {len(f['cells'])} cells, expected 5")
+                n += 1
+            st = status_word(f)
+            if f["file"] != home(st, args):
+                emit("place", f"{cid} {f['file']}:{f['line']}", f"a {st} case belongs in {home(st, args)}")
                 n += 1
     for m in r["matches"]:
         cid = strip_ticks(m["id"])
         res = m["result"].strip().lower()
         row = (rows.get(cid) or [None])[0]
         if row is None:
-            emit("id", cid, "is missing from TESTING.md")
+            emit("id", cid, "is missing from TESTING.md and TESTING-PASSED.md")
             n += 1
             continue
         cell = row["cells"][-1]
@@ -265,12 +295,12 @@ def cmd_verify(args, state):
         use = remap.get(pid, pid)
         if pid in drop or use in drop:
             if use in rows:
-                emit("drop", use, "was dropped but is still in TESTING.md")
+                emit("drop", use, f"was dropped but is still in {rows[use][0]['file']}")
                 n += 1
             continue
         row = (rows.get(use) or [None])[0]
         if row is None:
-            emit("id", use, "is missing from TESTING.md")
+            emit("id", use, "is missing from TESTING.md and TESTING-PASSED.md")
             n += 1
             continue
         if not re.match(r"(open|fixed|partly|passed|failed|owner)\b", row["cells"][-1]):
@@ -286,6 +316,7 @@ def cmd_verify(args, state):
 def main():
     ap = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--testing", default=os.path.join(ROOT, "TESTING.md"))
+    ap.add_argument("--passed", default=os.path.join(ROOT, "TESTING-PASSED.md"))
     ap.add_argument("--state", default=os.path.join(ROOT, "maintenance", "state.json"))
     sub = ap.add_subparsers(dest="cmd")
     sub.required = True
@@ -297,6 +328,7 @@ def main():
     s.add_argument("--map")
     for sp in sub.choices.values():
         sp.add_argument("--testing", default=argparse.SUPPRESS)
+        sp.add_argument("--passed", default=argparse.SUPPRESS)
         sp.add_argument("--state", default=argparse.SUPPRESS)
     a = ap.parse_args()
     try:
@@ -304,9 +336,10 @@ def main():
         if os.path.isfile(a.state):
             with open(a.state, encoding="utf-8") as fh:
                 state = json.load(fh)
-        if not os.path.isfile(a.testing):
-            print(f"config error: {a.testing} not found", file=sys.stderr)
-            return 4
+        for f in (a.testing, a.passed):
+            if not os.path.isfile(f):
+                print(f"config error: {f} not found", file=sys.stderr)
+                return 4
         if not os.path.isfile(a.report):
             print(f"usage error: {a.report} is not a file", file=sys.stderr)
             return 4

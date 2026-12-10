@@ -2,7 +2,7 @@
 
 A Claude Code marketplace with one plugin, `mobile-dev-skills`: a two-phase feature workflow for Flutter, native SwiftUI and native Jetpack Compose apps (requirements → spec → approval → tested code → verification → review), spec maintenance, and build & store deployment. Its specs are contracts with the code: each requirement is anchored to the code that carries it and each scenario to its test, and a conformance check confirms the anchors and runs those tests. The plugin is the [`plugins/mobile-dev-skills/`](plugins/mobile-dev-skills/) folder; [its README](plugins/mobile-dev-skills/README.md) describes what it does differently, the skills, manual copies, per-project adjustments and the plugin's options. Coming from `flutter-skills` v0.2.0? Its [migration guide](plugins/mobile-dev-skills/MIGRATION.md) says what to reinstall and how your specs carry over.
 
-**Alpha.** The plugin is in alpha, in versions `0.1.0-alpha.N`: its skills are complete, but many of their paths have run only in test projects so far. [TESTING.md](TESTING.md) lists the end-to-end cases, which of them have passed, and what leaving alpha takes. Report problems as [issues](https://github.com/teaualune/mobile-dev-skills/issues).
+**Alpha.** The plugin is in alpha, in versions `0.1.0-alpha.N`: its skills are complete, but many of their paths have run only in test projects so far. [TESTING.md](TESTING.md) lists the end-to-end cases still to pass and what leaving alpha takes; [TESTING-PASSED.md](TESTING-PASSED.md) lists those that have passed. Report problems as [issues](https://github.com/teaualune/mobile-dev-skills/issues).
 
 ## Install
 
@@ -29,7 +29,7 @@ The same author's [mobile-handytool-skills](https://github.com/teaualune/mobile-
 - `.claude-plugin/marketplace.json` — the marketplace, which lists the plugin.
 - `CLAUDE.md` — how the repo is organized and the cross-file contracts to keep when editing it.
 - `ROADMAP.md` — work that isn't scheduled yet.
-- `TESTING.md` — the end-to-end cases, their evidence, and what leaving alpha takes.
+- `TESTING.md` — the end-to-end cases, their evidence, and what leaving alpha takes; `TESTING-PASSED.md`, the cases that have passed.
 - `.claude/skills/maintainer/` and `maintenance/` — the owner's maintenance skill and its state, the trigger evals (`maintenance/evals/`) and a chart of every use case (`maintenance/use-case-flows.md`).
 
 ## Maintaining this repo

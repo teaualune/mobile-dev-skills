@@ -31,7 +31,7 @@ Save it at the given path, in the project's spec layout when the prompt names st
 - **Gaps** become the section 8 items `feature-spec` defines: `uncertain` for a fact you couldn't settle, `Unplaced:` for behavior you saw signs of but couldn't place in a block, and one `Not read:` item for the feature's files you didn't open.
 - **The spec language rule** applies to the text you write, and the fixed syntax stays in English.
 
-Then check the saved file with the script that decides `feature-spec`'s quality checks 1 and 6, in the folder of the `feature-spec` path the prompt gives: `bash <that folder>/scripts/check_spec.sh --adapter <the adapter's path> <spec path>`, adding `--own-layout` when you wrote the project's layout. Fix each `FINDING=` line it prints, a missing state as the Section 6 bullet above says, and run it again until it prints none. Its open count is expected: the gaps stay open until the user's review.
+Then check the saved file with the script that decides `feature-spec`'s quality checks 1 and 6, in the folder of the `feature-spec` path the prompt gives: `bash <that folder>/scripts/check_spec.sh --adapter <the adapter's path> <spec path>`, adding `--own-layout` only when the project's layout is one of its own, not `feature-spec`'s ten sections. Fix each `FINDING=` line it prints, a missing state as the Section 6 bullet above says, and run it again until it prints none. Its open count is expected: the gaps stay open until the user's review.
 
 ## Report
 

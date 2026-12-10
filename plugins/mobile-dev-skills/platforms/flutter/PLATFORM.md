@@ -10,7 +10,7 @@ A `pubspec.yaml` whose `dependencies` include the Flutter SDK (`flutter:` with `
 
 - **Root:** the folder holding that `pubspec.yaml`. `.mobile-dev-skills/` sits here, and the skills resolve their paths and run their commands here; in a monorepo, it is the app's folder, not the repository's root.
 - **Manifest:** `pubspec.yaml`, the source of truth for the stack; its `dev_dependencies` list the test packages.
-- **Source:** `lib/`. **Host tests:** `test/`, which the verification run executes, and the native unit tests of `ios/` and `android/` ("Native interop"). `integration_test/` holds tests that need a device.
+- **Source:** `lib/`. **Host tests:** `test/`, which the verification run executes, and the native unit tests of `ios/` and `android/` ("Native interop"). `integration_test/` holds tests that need a device. A local package (a folder under the root with a `pubspec.yaml` of its own, which the manifest takes as a `path:` dependency, such as `packages/<name>/`) keeps its tests in its own `test/`, a host-test folder too, where they can reach its `src/`; its commands run from its folder, with paths relative to it.
 - **Generated files**, never edited by hand and never anchored: `*.g.dart`, `*.freezed.dart`, `*.mapper.dart`, `*.gr.dart`, the generated l10n output, and Pigeon's output (the Dart, Swift and Kotlin files each input's `@ConfigurePigeon` names).
 - **Fingerprint** for `.mobile-dev-skills/stack.md`: the output of `grep -v -e '^version:' -e '^# android:' pubspec.yaml | cat - .fvmrc 2>/dev/null | git hash-object --stdin`, run at the root. It leaves out the version lines a release bumps.
 
@@ -122,9 +122,9 @@ The rule's inputs are the policy, whether `.fvmrc` exists and whether `fvm` is i
 |---|---|---|
 | Codegen | `<dart> run build_runner build --delete-conflicting-outputs` when the project uses `build_runner` and annotated files changed; `<dart> run pigeon --input <file>` for each Pigeon input that changed | either of those holds |
 | l10n | `<flutter> gen-l10n` | ARB files changed |
-| Analyze | `<flutter> analyze` | always |
+| Analyze | `<flutter> analyze`, then the same in each local package folder whose files the tasks write (`<dart> analyze` for a package that doesn't depend on the Flutter SDK) | always; a local package's, for each such package |
 | Format | `<dart> format --output=none --set-exit-if-changed <files>`, on the hand-written Dart files this run wrote or edited | Dart files were written or edited |
-| Tests | `<flutter> test`, then each platform's native unit tests with its native adapter's Tests command ("Native interop") | the project has a `test/` folder; native unit tests, for each platform whose native unit tests the tasks write or the spec anchors |
+| Tests | `<flutter> test`, then the same in each local package folder whose tests the tasks write or the spec anchors (`<dart> test` for a package that doesn't depend on the Flutter SDK), then each platform's native unit tests with its native adapter's Tests command ("Native interop") | the project has a `test/` folder; a local package's, for each such package; native unit tests, for each platform whose native unit tests the tasks write or the spec anchors |
 | Native build | for `ios/`, `<flutter> build ios --simulator --debug`; for `android/`, `<flutter> build apk --debug` | this run wrote or edited files in that folder, or changed the manifest's dependencies; `ios/` only where `xcodebuild -version` succeeds |
 
 ARB→Dart is Flutter's `gen-l10n` (configured in `l10n.yaml`), not a `build_runner` target.
@@ -135,9 +135,9 @@ ARB→Dart is Flutter's `gen-l10n` (configured in `l10n.yaml`), not a `build_run
 
 ### Other commands
 
-- **A layer's tests**, as they are written: `<flutter> test <file>`. A native unit test runs with its native adapter's command ("Native interop").
+- **A layer's tests**, as they are written: `<flutter> test <file>`, from the package's folder for a file in a local package. A native unit test runs with its native adapter's command ("Native interop").
 - **Test-name search** (`feature-verify`, a baseline): `grep -F -e "'<description>'" -e '"<description>"' <file>`. A description is one whole string literal. An anchor under `ios/` or `android/` is a native unit test: search it with its native adapter's command.
-- **Anchored tests** (`feature-verify`): `<flutter> test --reporter expanded --concurrency=1 <files>`, all the anchored files in one command: `--concurrency=1` keeps every test of every file in the expanded output, where files run in parallel can leave some out. Each test prints on its own line with its description and its result; a test run with a `variant` prints ` (variant: …)` after its description, and a test inside a `group` prints after its group names (`<file>: <group> <description>`), so find the description as a substring of the line after `<file>: `, never as its start. Anchored native unit tests run with their native adapter's command ("Native interop").
+- **Anchored tests** (`feature-verify`): `<flutter> test --reporter expanded --concurrency=1 <files>`, all the anchored files in one command, and one more command per local package for its files, run from its folder: `--concurrency=1` keeps every test of every file in the expanded output, where files run in parallel can leave some out. Each test prints on its own line with its description and its result; a test inside a `group` prints after its group names (`<file>: <group> <description>`), a test run with a `variant` prints ` (variant: …)` after its description, and a run of one file, `feature-verify`'s re-run of a missing description included, prints no `<file>: ` prefix. So the description is the end of the test's name, never its start: the text after `<file>: `, or after the counters in a run of one file, ends with it, followed only by a ` (variant: …)` suffix and the line's result, and `<id> Error` isn't found in a line for `<id> Error — the session ends`. Anchored native unit tests run with their native adapter's command ("Native interop").
 - **A new golden image:** `<flutter> test --update-goldens --plain-name '<description>' <file>`.
 - **Device tests:** `<flutter> test integration_test/<file>`, run by hand.
 
