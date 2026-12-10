@@ -66,3 +66,12 @@ One entry per `/maintainer` or `/testing-intake` run, newest last (formats: the 
 - Oddities: the working tree held an uncommitted intake of testing-side-check-2026-12-08.md (B30, C33–C35, D9, E22, F10 and their plugin edits) with no state or log entry; built on it at the owner's word. `intake_rows.py verify` can't skip a matched row (`--drop` is for new problems only), so it ran against a copy of the report without B31
 - Pending dry runs: none
 - Ignored instructions: none
+
+## 2026-12-10 — testing-intake @ 3221c15
+- Reports: mobile-dev-skills-testing-findings-2026-12-10.md (0.1.0-alpha.15; its C39/C41 cells note the adapter's then-uncommitted "Anchored tests" change, so the run read the working tree's unreleased text)
+- Fed: matched F8, B33, C36, C38 partly (F8 was `partly`, the rest `open`); B32, C34, C42, C43 failed (were `open`); C39, C41 passed (were `open`), the first intake to move rows into TESTING-PASSED.md; new C44, C45, B38, C46
+- Analyzed: R1 B32 drop (covered by 3221c15's Handoff exemption; outcome right; result flagged as looking wrong against Pass-when); R2 B33 drop (covered by 3221c15's "Existing tests the change breaks"); R3 C34 fix (a scope with no ids still ran every anchored test); R4 C36 drop (covered by 3221c15's fakes rule); R5 C38 drop (covered: fixes go by Step 2.3's rules, "anchors updated"); R6 C42 drop (the run matches the current text; result flagged as looking wrong); R7 C43 + C45 fix ("A spec change in Phase 2" missed a Step 2.2 chunk's question); R8 C44 fix (Phase 2's anchor pass lacked the interpolation rule baseline and conversion have); R9 B38 fix (nothing found another spec's blocks through shared code); R10 C46 drop (a chunk follows the spec over its brief, and did report it); R11 F8 drop (`delegated.md`'s "before any other file" covers it)
+- Decided: fix C34, C43, C45, C44, B38 (`feature-verify`, `feature-workflow` Steps 1.1, 2.2 and 2.4, `feature-scaffold` "Spec anchors", CLAUDE.md "Conformance"; anchors re-pinned, one `verification` substring pin by hand); drop C46, listed under "Dropped at intake"; open none
+- Released: no, on the owner's word: the plugin folder changed with no bump, so these fixes and 3221c15's are unreleased, and no row got a `fixed` cell
+- Pending dry runs: none
+- Ignored instructions: none
