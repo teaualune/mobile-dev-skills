@@ -184,7 +184,7 @@ Severity: **high** = a skill or script would do the wrong thing (wrong command, 
    - CLAUDE.md claims tied to a version ("verified … on Claude Code 2.1.325", "`options` needs Claude Code ≥ 2.1.271"), which need re-checking.
 4. Due `cc-*` pages without a changelog trigger: skim them for the same topics. Due `readme-*` pages, the other spec tools' READMEs: check the plugin README's "Next to Spec Kit, OpenSpec and ECC" table against them; a claim the page no longer supports is a finding.
 5. An adoption proposal states the Claude Code version it needs. Adopt it only when older supported clients keep working, or raise the minimum in "Supported versions" explicitly.
-6. Test behavior claims locally where you can: run `claude --version`, and use `claude -p --plugin-dir <repo>/plugins/mobile-dev-skills` from a scratchpad folder outside the repo. Never run it from inside the repo with `CLAUDE_CODE_PLUGIN_DIRS` set — it once wrote a stray `settings.json` and `plugins/` cache files into the repo root, where `check_contracts.py` now fails on anything in `plugins/` besides the plugin folder.
+6. Test behavior claims locally where you can: run `claude --version`, and use `claude -p --plugin-dir <repo>/plugins/mobile-dev-skills` from a scratchpad folder outside the repo. Never run it from inside the repo with `CLAUDE_CODE_PLUGIN_DIRS` set: it can write a `settings.json` and `plugins/` cache files into the repo root, and `check_contracts.py` fails on anything in `plugins/` besides the plugin folder.
 
 ## Mode: ecc
 
